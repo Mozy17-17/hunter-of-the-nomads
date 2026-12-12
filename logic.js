@@ -2,6 +2,17 @@ let score = 0;
 let obstacleC = 580;
 let isGameOver = false;
 
+const obstacleTypes = [
+    {width: 20, height:40, bottom: 0, color: "green"},
+    {width: 45, height: 30, bottom: 0, color: "green"},
+    {width: 15, height: 65, bottom: 0, color: "green"},
+    {width: 35, height: 50, bottom: 0, color: "green"},
+    {width: 30, height: 25, bottom: 0, color: "green"},
+]
+
+
+
+
 const player = document.getElementById("player");
 
 document.getElementById("scorev").textContent = score;
@@ -13,7 +24,7 @@ function jump() {
 
     setTimeout(() => {
 player.classList.remove("jump");
-}, 500);
+}, 900);
 }
 
 document.addEventListener("keydown", (event) => {
@@ -33,6 +44,27 @@ scoreDisplay.textContent = score;
 const restartBtn = document.getElementById("restart");
 let gameLoop;
 
+let currentObstacle = obstacleTypes[0];
+
+function spawnObstacle() {
+    const randomIndex = Math.floor(Math.random() * obstacleTypes.length);
+    currentObstacle = obstacleTypes[randomIndex];
+
+    obstacle.style.width = currentObstacle.width + "px";
+    obstacle.style.height = currentObstacle.height + "px";
+    obstacle.style.bottom = currentObstacle.bottom + "px";
+
+    if (currentObstacle.image) {
+        obstacle.style.backgroundImage = `url('${currentObstacle.image}')`;
+        obstacle.style.backgroundSize = "cover";
+        obstacle.style.backgroundColor = "transparent";
+    } else {
+        obstacle.style.backgroundImage = "none";
+        obstacle.style.backgroundColor = currentObstacle.color;
+    }
+}
+
+
 function startGame () {
     clearInterval(gameLoop);
     restartBtn.blur();
@@ -42,17 +74,27 @@ function startGame () {
     scoreDisplay.textContent = score;
     obstacle.style.left = obstacleC + "px";
     player.classList.remove("jump");
+    spawnObstacle();
     gameLoop = setInterval(() => {
     obstacleC -= 4;
-    obstacle.style.left = obstacleC + "px";
+    
 
-    if (obstacleC < -20) {
+    if (obstacleC < -currentObstacle.width) {
         obstacleC = 600;
+        spawnObstacle();
         score++;
         scoreDisplay.textContent = score;
     }
-        const playerBottom = parseInt(window.getComputedStyle(player).getPropertyValue("bottom"))
-if (obstacleC < 80 && obstacleC > 30 && playerBottom < 40) {
+obstacle.style.left = obstacleC + "px";
+
+const playerBottom = parseInt(window.getComputedStyle(player).getPropertyValue("bottom"));
+const playerHeight = 50;
+
+const hitX = obstacleC < 80 && (obstacleC + currentObstacle.width) > 50;
+const hitY = playerBottom < (currentObstacle.bottom + currentObstacle.height) && (playerBottom + playerHeight) > currentObstacle.bottom;
+
+if (hitX && hitY) {
+        
     isGameOver = true;
     clearInterval(gameLoop);
     alert("Game Over! Final Score: " + score);
@@ -60,3 +102,7 @@ if (obstacleC < 80 && obstacleC > 30 && playerBottom < 40) {
     }
 }, 20);
 }
+
+restartBtn.addEventListener("click", startGame);
+startGame();
+

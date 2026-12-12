@@ -25,16 +25,16 @@
     height: 40px;
     position: absolute;
     left: 580px;
-    right: 0;
     background-color: green;
     bottom: 0;
+    background-repeat: no-repeat;
+    background-position: center;
 
 
 }
 
 .jump {
-    animation: jump 0.8s linear;
-
+    animation: jump 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.97);
 }
 
 @keyframes jump{
@@ -42,7 +42,7 @@
         bottom: 0;
     } 
     50% {
-        bottom: 100px;
+        bottom: 120px;
 
     }
     100% {
