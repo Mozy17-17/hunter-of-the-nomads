@@ -8,10 +8,24 @@
 </head>
 <body>
    
-    <p>score: <span id="scorev"></span></p>
+   
 <button id="restart">restart</button>
 
+<div id="hud">
+<div>
+    <p>Hearts: <span id="hearts">❤❤❤</span></p>
+</div>
+<p>Ammo:<span id="ammo">10</span></p>
 
+<div>
+
+</div>
+<div>
+ <p>Kills: <span id="scorev">0</span></p>
+</div>
+
+
+</div>
 
 
 
@@ -19,12 +33,15 @@
 <div id="game">
 
 <div id="player">
-
+<div id="aimLine"></div>
 </div>
-<div id="obstacles">
-
+<div id="enemy">
+<div id="enemy-hp">
+    <div id="enemy-hpFill"></div>
 </div>
-
+</div>
+<div id="bullet"></div>
+    <div id="enemy-bullet"></div>
 </div>
 
     <script src="logic.js"></script>

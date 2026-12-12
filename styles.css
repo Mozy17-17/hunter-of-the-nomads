@@ -1,52 +1,109 @@
 #game {
-    width: 600px;
-    height: 200px;
+    width: 700px;
+    height: 360px;
     position: relative;
     overflow: hidden;
-    margin-top: 20px;
-    border: 2px solid black;
+    margin: 20px 0;
+    border: 4px solid #d4a373;
+    border-bottom: 12px solid #bc6c25;
+    background-image: radial-gradient(#d4a373 1px, transparent 1px);
+    image-rendering: pixelated;
+    background-size: 16px 16px;
+    background-color: #e9c46a;
     
 }
 
 
 #player {
-    width: 30px;
-    height: 50px;
+    width: 32px;
+    height: 48px;
     position: absolute;
-    bottom: 0;
-    left: 50px;
-    background-color: blue;
+    bottom: 156px;
+    right: 50px;
+    background-color: #264653;
     
 }
 
-#obstacles {
-
-    width: 20px;
-    height: 40px;
+#aimLine {
+    width: 140px;
+    height: 2px;
     position: absolute;
-    left: 580px;
+    border-top: 2px dashed #e63946;
+    right: 32px;
+    top: 22px;
+    transform-origin: right center;
+
+}
+
+#enemy {
+
+    width: 32px;
+    height: 48px;
+    position: absolute;
+    left: 20px;
     background-color: green;
-    bottom: 0;
-    background-repeat: no-repeat;
-    background-position: center;
-
+    bottom: 156px;
 
 }
 
-.jump {
-    animation: jump 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.97);
+
+#enemy-hp {
+
+    width: 36px;
+    height: 5px;
+    background-color: #222222;
+    border: 1px solid #000000;
+    position: absolute;
+    top: -10px;
+    left: -2px;
 }
 
-@keyframes jump{
-    0% {
-        bottom: 0;
-    } 
-    50% {
-        bottom: 120px;
+#enemy-hpFill {
+    width: 100%;
+    height: 100%;
+    background-color: #2a9d8f;
 
-    }
-    100% {
-        bottom: 0;
-    }
+}
 
+#bullet, #enemy-bullet {
+    width: 10px;
+    height: 4px;
+    position: absolute;
+    display: none;
+}
+
+#bullet{
+    background-color: #fff3b0;
+    border: 1px solid #e63946;
+}
+
+
+#enemy-bullet {
+    background-color: #ff595e;;
+    border: 1px solid #e63946;
+}
+
+
+
+body {
+
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #1a1a2e;
+    color: #ffffff;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+    
+#hud  {
+    width: 700px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 10px;
 }
