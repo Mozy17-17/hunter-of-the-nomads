@@ -1,27 +1,68 @@
 #game {
-    width: 700px;
+   width: 700px;
     height: 360px;
     position: relative;
     overflow: hidden;
     margin: 20px 0;
-    border: 4px solid #d4a373;
-    border-bottom: 12px solid #bc6c25;
-    background-image: radial-gradient(#d4a373 1px, transparent 1px);
+    border: 4px solid #5a3422;
+    border-bottom: 10px solid #3a1f13;
+    border-radius: 0;
+    background-color: #d6a46c;
+    background-image:
+        /* subtle top canyon wall shadow */
+        linear-gradient(180deg, rgba(84, 42, 22, 0.35) 0%, transparent 12%),
+        /* gentle desert sand warmth */
+        linear-gradient(180deg, #e0b07a 0%, #d49d62 55%, #c4884c 100%);
     image-rendering: pixelated;
-    background-size: 16px 16px;
-    background-color: #e9c46a;
-    
+}
+
+#game::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 84px;
+    height: 56px;
+    background: #592623;
+    clip-path: polygon(
+        0% 100%, 0% 45%, 8% 45%, 8% 20%, 18% 20%, 18% 45%,
+        24% 45%, 24% 65%, 36% 65%, 36% 40%, 42% 40%, 42% 65%,
+        58% 65%, 58% 35%, 66% 35%, 66% 15%, 76% 15%, 76% 35%,
+        82% 35%, 82% 55%, 92% 55%, 92% 30%, 100% 30%, 100% 100%
+    );
+    pointer-events: none;
+    z-index: 2;
+}
+
+#game::after{
+content: "";
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    left: 322px;
+    top: 88px;
+    background: #ffd166;
+    box-shadow:
+        0 -8px 0 -4px #ffba08,
+        0 8px 0 -4px #ff9f1c,
+        -8px 0 0 -4px #ffba08,
+        8px 0 0 -4px #ffba08;
+    pointer-events: none;
+    z-index: 0;
 }
 
 
 #player {
-    width: 32px;
-    height: 48px;
+    width: 64px;
+    height: 80px;
     position: absolute;
     bottom: 156px;
     right: 50px;
-    background-color: #264653;
-    
+    background-image: url("sprites/hunter-pistol.gif");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    image-rendering: pixelated;
 }
 
 #aimLine {
@@ -29,21 +70,23 @@
     height: 2px;
     position: absolute;
     border-top: 2px dashed #e63946;
-    right: 32px;
-    top: 22px;
+    right: 60px;
+    top: 36px;
     transform-origin: right center;
 
 }
 
 #enemy {
-
-    width: 32px;
-    height: 48px;
+    width: 64px;
+    height: 80px;
     position: absolute;
     left: 20px;
-    background-color: green;
     bottom: 156px;
-
+    background-image: url("sprites/nomad-revolver.gif");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    image-rendering: pixelated;
 }
 
 
@@ -55,7 +98,7 @@
     border: 1px solid #000000;
     position: absolute;
     top: -10px;
-    left: -2px;
+    left: 14px;
 }
 
 #enemy-hpFill {
@@ -73,14 +116,16 @@
 }
 
 #bullet{
-    background-color: #fff3b0;
-    border: 1px solid #e63946;
+   background-color: #fff8c4;
+    border: 1px solid #ffba08;
+    box-shadow: 0 0 8px #ffba08;
 }
 
 
 #enemy-bullet {
-    background-color: #ff595e;;
-    border: 1px solid #e63946;
+ background-color: #ff4d4d;
+    border: 1px solid #9d0208;
+    box-shadow: 0 0 8px #ff4d4d;
 }
 
 
@@ -107,3 +152,4 @@ body {
     font-weight: bold;
     margin-top: 10px;
 }
+

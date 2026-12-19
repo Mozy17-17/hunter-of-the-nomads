@@ -27,6 +27,8 @@ let hearts = 3;
 let enemyBulletActive = false;
 let enemyBulletX = 0;
 let enemyBulletY = 0;
+let enemyBulletVX = 0;
+let enemyBulletVY = 0;
 const enemyBulletSpeed = 8;
 let enemyShootTimer = 0;
 const playerSpeed = 5;
@@ -40,7 +42,7 @@ document.addEventListener("keydown", (event) => {
         ammoDisplay.textContent = ammo;
         bulletActive = true;
         bulletX = 82;
-        bulletY = playerY + 24;
+        bulletY = playerY + 44;
         const radians = (aimAngle * Math.PI) / 180;
         bulletVX = Math.cos(radians) * bulletSpeed;
         bulletVY = Math.sin(radians) * bulletSpeed;
@@ -82,7 +84,7 @@ function startGame() {
     enemyShootTimer = 0;
 
     gameLoop = setInterval(() => {
-        if (keys["KeyW"] && playerY < 312) {
+        if (keys["KeyW"] && playerY < 280) {
             playerY += playerSpeed;
         }
         if (keys["KeyS"] && playerY > 0) {
@@ -99,32 +101,41 @@ function startGame() {
 
         aimLine.style.transform = `rotate(${aimAngle}deg)`;
         enemyY += enemyDir;
-        if (enemyY >= 312 || enemyY <= 0) {
+        if (enemyY >= 280 || enemyY <= 0) {
             enemyDir *= -1;
         }
         enemy.style.bottom = enemyY + "px";
 
-        // Moved here so it runs every 20ms frame:
         enemyShootTimer++;
         if (enemyShootTimer >= 75 && !enemyBulletActive) {
             enemyShootTimer = 0;
             enemyBulletActive = true;
-            enemyBulletX = 52;
-            enemyBulletY = enemyY + 24;
+            enemyBulletX = 84;
+            enemyBulletY = enemyY + 34;
+
+            const targetX = 618;
+            const targetY = playerY + 34;
+            const angle = Math.atan2(targetY - enemyBulletY, targetX - enemyBulletX);
+
+            enemyBulletVX = Math.cos(angle) * enemyBulletSpeed;
+            enemyBulletVY = Math.sin(angle) * enemyBulletSpeed;
+
             enemyBullet.style.left = enemyBulletX + "px";
             enemyBullet.style.bottom = enemyBulletY + "px";
             enemyBullet.style.display = "block";
         }
 
         if (enemyBulletActive) {
-            enemyBulletX += enemyBulletSpeed;
+            enemyBulletX += enemyBulletVX;
+            enemyBulletY += enemyBulletVY;
             enemyBullet.style.left = enemyBulletX + "px";
+            enemyBullet.style.bottom = enemyBulletY + "px";
 
             if (
-                enemyBulletX >= 618 &&
+                enemyBulletX >= 585 &&
                 enemyBulletX <= 650 &&
                 enemyBulletY >= playerY &&
-                enemyBulletY <= playerY + 48
+                enemyBulletY <= playerY + 80
             ) {
                 enemyBulletActive = false;
                 enemyBullet.style.display = "none";
@@ -136,7 +147,7 @@ function startGame() {
                     alert("Game Over!!! Kills: " + kills);
                 }
             }
-            if (enemyBulletX > 700) {
+           if (enemyBulletX > 700 || enemyBulletY > 360 || enemyBulletY < 0) {
                 enemyBulletActive = false;
                 enemyBullet.style.display = "none";
             }
@@ -150,9 +161,9 @@ function startGame() {
             const bulletLeft = 700 - bulletX;
             if (
                 bulletLeft >= 20 &&
-                bulletLeft <= 52 &&
+                bulletLeft <= 84 &&
                 bulletY >= enemyY &&
-                bulletY <= enemyY + 48
+                bulletY <= enemyY + 80
             ) {
                 bulletActive = false;
                 bullet.style.display = "none";
@@ -164,7 +175,7 @@ function startGame() {
                     scoreDisplay.textContent = kills;
                     enemyHp = 100;
                     enemyHpFill.style.width = "100%";
-                    enemyY = Math.floor(Math.random() * 312);
+                    enemyY = Math.floor(Math.random() * 280);
                 }
             }
 
