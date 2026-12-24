@@ -1,5 +1,5 @@
 const player = document.getElementById("player");
-const restartBtn = document.getElementById("restart");
+const restartButton = document.getElementById("restart");
 const aimLine = document.getElementById("aimLine");
 let aimAngle = 0;
 const bullet = document.getElementById("bullet");
@@ -34,8 +34,73 @@ let enemyShootTimer = 0;
 const playerSpeed = 5;
 const keys = {};
 let gameLoop ;
+const levelDisplay = document.getElementById("level");
+const pauseMenu = document.getElementById("pause-menu");
+const pauseButton = document.getElementById("pause-button");
+const resumebutton = document.getElementById("resume-button");
+const volumeButton = document.getElementById("volume-button");
+
+let isPaused = false;
+let isMuted = false;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playBulletShot(isPlayer = true) {
+    if (isMuted) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const duration = 0.1;
+    const buffersize = audioCtx.sampleRate * duration;
+    const buffer = audioCtx.createBuffer(1, buffersize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let sss = 0; sss < buffersize; sss++) {
+        data[sss] = (Math.random() * 2-1) * (1 - sss / buffersize);
+    }
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = isPlayer ? 1500:800;
+
+    const gain = audioCtx.createGain();
+    gain.gain.value = isPlayer ? 0.25 : 0.15;
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start();
+}
+// continue 
+function togglePause() {
+    isPaused = !isPaused;
+    pauseMenu.style.display = isPaused ? "flex" : "none";
+}                           
+
+pauseButton.addEventListener("click", () => {
+    pauseButton.blur();
+    togglePause();
+});
+
+resumebutton.addEventListener("click", () => {
+    resumebutton.blur();
+    togglePause();
+});
+
+volumeButton.addEventListener("click", () => {
+    isMuted = !isMuted;
+    volumeButton.textContent = isMuted ? "Sound: off" : "Sound: on";
+});
 
 document.addEventListener("keydown", (event) => {
+    if (event.code === "Escape" || event.code === "KeyP") {
+        togglePause();
+        return;
+    }
+    if (isPaused) return;
+
     keys[event.code] = true;
     if (event.code === "Space" && !bulletActive && ammo > 0) {
         ammo--;
@@ -49,6 +114,7 @@ document.addEventListener("keydown", (event) => {
         bullet.style.right = bulletX + "px";
         bullet.style.bottom = bulletY + "px";
         bullet.style.display = "block";
+        playBulletShot(true);
     }
     if (event.code === "KeyR" && ammo < 10) {
         ammo = 10;
@@ -63,7 +129,10 @@ document.addEventListener("keyup", (event) => {
 
 function startGame() {
     clearInterval(gameLoop);
-    restartBtn.blur();
+    restartButton.blur();
+    isPaused = false;
+    pauseMenu.style.display = "none";
+    levelDisplay.textContent = "1";
     playerY = 156;
     player.style.bottom = playerY + "px";
     aimAngle = 0;
@@ -84,6 +153,7 @@ function startGame() {
     enemyShootTimer = 0;
 
     gameLoop = setInterval(() => {
+        if (isPaused) return;
         if (keys["KeyW"] && playerY < 280) {
             playerY += playerSpeed;
         }
@@ -123,6 +193,7 @@ function startGame() {
             enemyBullet.style.left = enemyBulletX + "px";
             enemyBullet.style.bottom = enemyBulletY + "px";
             enemyBullet.style.display = "block";
+            playBulletShot(false);
         }
 
         if (enemyBulletActive) {
@@ -187,5 +258,5 @@ function startGame() {
     }, 20);
 }
 
-restartBtn.addEventListener("click", startGame);
+restartButton.addEventListener("click", startGame);
 startGame ();
