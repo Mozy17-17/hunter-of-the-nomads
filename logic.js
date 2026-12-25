@@ -31,6 +31,8 @@ let enemyBulletVX = 0;
 let enemyBulletVY = 0;
 const enemyBulletSpeed = 8;
 let enemyShootTimer = 0;
+let enemyPauseTimer = 0;
+let enemyTelegraph = false;
 const playerSpeed = 5;
 const keys = {};
 let gameLoop ;
@@ -39,6 +41,56 @@ const pauseMenu = document.getElementById("pause-menu");
 const pauseButton = document.getElementById("pause-button");
 const resumebutton = document.getElementById("resume-button");
 const volumeButton = document.getElementById("volume-button");
+const gameArea = document.getElementById("game");
+const bestScoreDisplay = document.getElementById("best-score");
+const gameOverMenu = document.getElementById("gameover-menu");
+const finalkillsDisplay = document.getElementById("total-kills");
+const finalBestDisplay = document.getElementById("final-best");
+const playAgainButton = document.getElementById("play-again-button");
+let isGameOver = false;
+let bestScore = Number(localStorage.getItem("hunterBestScore")) || 0;
+bestScoreDisplay.textContent = bestScore;
+
+function shakeshake() {
+    gameArea.classList.remove("shake");
+    void gameArea.offsetWidth;
+    gameArea.classList.add("shake");
+}
+
+function spawnSparks(xLeft, yBottom, color = "#fff8c4") {
+    for (let i = 0; i<5; i++) {
+        const spark = document.createElement("div");
+        spark.className = "spark";
+        spark.style.left = xLeft + "px";
+        spark.style.bottom = yBottom + "px";
+        spark.style.backgroundColor = color;
+        spark.style.setProperty("--dx", (Math.random() * 28 -14) + "px");
+        spark.style.setProperty("--dy", (Math.random() * 28 - 14) + "px");
+        gameArea.appendChild(spark);
+        setTimeout(() => spark.remove(), 250);
+    }
+}
+
+
+const cactis = [
+    {x: 260, y: 200, w: 44, h: 60},
+    {x: 410, y: 60, w: 40, h: 54},
+];
+
+function hitkaboom(element) {
+    element.classList.add("hitKaboom");
+    setTimeout(() => {
+        element.classList.remove("hitKaboom");
+    }, 100);
+}
+
+function hitscactus(bx, by) {
+    return cactis.some(c =>
+        bx >= c.x && bx <= c.x + c.w &&
+        by >= c.y && by <= c.y + c.h
+    );
+}
+
 
 let isPaused = false;
 let isMuted = false;
@@ -96,6 +148,7 @@ volumeButton.addEventListener("click", () => {
 
 document.addEventListener("keydown", (event) => {
     if (event.code === "Escape" || event.code === "KeyP") {
+        if (isGameOver) return;
         togglePause();
         return;
     }
@@ -115,6 +168,7 @@ document.addEventListener("keydown", (event) => {
         bullet.style.bottom = bulletY + "px";
         bullet.style.display = "block";
         playBulletShot(true);
+        shakeshake();
     }
     if (event.code === "KeyR" && ammo < 10) {
         ammo = 10;
@@ -132,6 +186,8 @@ function startGame() {
     restartButton.blur();
     isPaused = false;
     pauseMenu.style.display = "none";
+    isGameOver = false;
+    gameOverMenu.style.display = "none";
     levelDisplay.textContent = "1";
     playerY = 156;
     player.style.bottom = playerY + "px";
@@ -151,6 +207,9 @@ function startGame() {
     enemyBulletActive = false;
     enemyBullet.style.display = "none";
     enemyShootTimer = 0;
+    enemyPauseTimer = 0;
+    enemyTelegraph = false;
+    enemy.classList.remove("aim-flash");
 
     gameLoop = setInterval(() => {
         if (isPaused) return;
@@ -161,6 +220,13 @@ function startGame() {
             playerY -= playerSpeed;
         }
         player.style.bottom = playerY + "px";
+        const isMoving = (keys["KeyW"] && playerY < 280) || (keys["KeyS"] && playerY > 0);
+        const nextSprite = isMoving
+        ? 'url("sprites/hunter-pistol-walk.gif")'
+        : 'url("sprites/hunter-pistol.gif")';
+        if (player.style.backgroundImage !== nextSprite) {
+            player.style.backgroundImage = nextSprite;
+        }
 
         if (keys["ArrowUp"] && aimAngle < 40) {
             aimAngle += 2;
@@ -170,25 +236,67 @@ function startGame() {
         }
 
         aimLine.style.transform = `rotate(${aimAngle}deg)`;
-        enemyY += enemyDir;
-        if (enemyY >= 280 || enemyY <= 0) {
-            enemyDir *= -1;
+        const isEnraged = enemyHp <= 50;
+        const speedMult = isEnraged ? 1.2 : 1;
+        const shootDelay = isEnraged ? 60 : 75;
+        const bulletLeftNow = 700 - bulletX;
+        const bulletToEnemy = bulletActive && bulletLeftNow < 200 && Math.abs(bulletY - (enemyY + 40)) < 45;
+
+        if (bulletToEnemy && Math.random() < 0.15) {
+            if (bulletY > enemyY + 40 && enemyY > 0) {
+                enemyY -= Math.abs(enemyDir) * 0.8;
+            } else if (bulletY <= enemyY + 40 && enemyY < 280) {
+                enemyY += Math.abs(enemyDir) * 0.8;
+            }
+        } else if (enemyPauseTimer > 0) {
+            enemyPauseTimer--;
+        } else {
+            if (Math.random() < 0.015) enemyDir *= -1;
+            if (Math.random() < 0.01) enemyPauseTimer = 18;
+
+            const cover = cactis[0];
+            const wantToCover = enemyShootTimer < shootDelay - 38 && !enemyBulletActive;
+
+            if (wantToCover) {
+                const hideY = Math.max(0, Math.min(280, cover.y - 10));
+                if (Math.abs(enemyY - hideY) > 4) {
+                    enemyY += enemyY < hideY ? Math.abs(enemyDir) * speedMult : -Math.abs(enemyDir) * speedMult;
+                }
+            } else {
+                enemyY += enemyDir * speedMult;
+                if (enemyY >= 280 || enemyY <= 0) {
+                    enemyDir *= -1;
+                }
+            }
         }
+        enemyY = Math.max(0, Math.min(280, enemyY));
         enemy.style.bottom = enemyY + "px";
 
-        enemyShootTimer++;
-        if (enemyShootTimer >= 75 && !enemyBulletActive) {
+        enemyShootTimer ++;
+        if (enemyShootTimer >= shootDelay - 12 && !enemyBulletActive && !enemyTelegraph) {
+            enemyTelegraph = true;
+            enemy.classList.add("aim-flash");
+        }
+
+        if (enemyShootTimer >= shootDelay && !enemyBulletActive) {
             enemyShootTimer = 0;
+            enemyTelegraph = false;
+            enemy.classList.remove("aim-flash");
+
             enemyBulletActive = true;
             enemyBulletX = 84;
             enemyBulletY = enemyY + 34;
 
-            const targetX = 618;
-            const targetY = playerY + 34;
-            const angle = Math.atan2(targetY - enemyBulletY, targetX - enemyBulletX);
+            let leadY = 0;
+            if (keys["KeyW"] && playerY < 280) leadY = 42;
+            if (keys["KeyS"] && playerY > 0) leadY = -42;
 
-            enemyBulletVX = Math.cos(angle) * enemyBulletSpeed;
-            enemyBulletVY = Math.sin(angle) * enemyBulletSpeed;
+            const targetX = 618;
+            const targetY = Math.max(0, Math.min(360, playerY + 34 + leadY));
+            const angle = Math.atan2(targetY - enemyBulletY, targetX - enemyBulletX);
+            const shotSpeed = isEnraged ? enemyBulletSpeed + 2 : enemyBulletSpeed;
+            enemyBulletVX = Math.cos(angle) * shotSpeed;
+            enemyBulletVY = Math.sin(angle) * shotSpeed;
 
             enemyBullet.style.left = enemyBulletX + "px";
             enemyBullet.style.bottom = enemyBulletY + "px";
@@ -201,6 +309,12 @@ function startGame() {
             enemyBulletY += enemyBulletVY;
             enemyBullet.style.left = enemyBulletX + "px";
             enemyBullet.style.bottom = enemyBulletY + "px";
+            if (hitscactus(enemyBulletX, enemyBulletY)) {
+                enemyBulletActive = false;
+                enemyBullet.style.display = "none";
+                spawnSparks(enemyBulletX, enemyBulletY, "#ffba08");
+                
+            }
 
             if (
                 enemyBulletX >= 585 &&
@@ -211,13 +325,24 @@ function startGame() {
                 enemyBulletActive = false;
                 enemyBullet.style.display = "none";
                 hearts--;
+                hitkaboom(player);
+                shakeshake();
                 heartsDisplay.textContent = "❤".repeat(hearts);
 
                 if (hearts <= 0) {
                     clearInterval(gameLoop);
-                    alert("Game Over!!! Kills: " + kills);
+                    isGameOver = true;
+                    if (kills > bestScore) {
+                        bestScore = kills;
+                        localStorage.setItem("hunterBestScore", bestScore);
+                        bestScoreDisplay.textContent = bestScore;
+                    }
+                    finalkillsDisplay.textContent = kills;
+                    finalBestDisplay.textContent = bestScore;
+                    gameOverMenu.style.display = "flex";
                 }
             }
+            
            if (enemyBulletX > 700 || enemyBulletY > 360 || enemyBulletY < 0) {
                 enemyBulletActive = false;
                 enemyBullet.style.display = "none";
@@ -230,6 +355,11 @@ function startGame() {
             bullet.style.right = bulletX + "px";
             bullet.style.bottom = bulletY + "px";
             const bulletLeft = 700 - bulletX;
+            if (hitscactus (bulletLeft, bulletY)) {
+                bulletActive = false;
+                bullet.style.display = "none";
+                spawnSparks(bulletLeft, bulletY, "#deb06e");
+            }
             if (
                 bulletLeft >= 20 &&
                 bulletLeft <= 84 &&
@@ -239,11 +369,18 @@ function startGame() {
                 bulletActive = false;
                 bullet.style.display = "none";
                 enemyHp -= 50;
+                hitkaboom(enemy);
                 enemyHpFill.style.width = enemyHp + "%";
 
                 if (enemyHp <= 0) {
                     kills++;
                     scoreDisplay.textContent = kills;
+                    if (kills > bestScore) {
+                        bestScore = kills;
+                        localStorage.setItem("hunterBestScore", bestScore);
+                        bestScoreDisplay.textContent = bestScore;
+
+                    }
                     enemyHp = 100;
                     enemyHpFill.style.width = "100%";
                     enemyY = Math.floor(Math.random() * 280);
@@ -259,4 +396,5 @@ function startGame() {
 }
 
 restartButton.addEventListener("click", startGame);
+playAgainButton.addEventListener("click", startGame);
 startGame ();
