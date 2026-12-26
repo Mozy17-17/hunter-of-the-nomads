@@ -50,6 +50,43 @@ const playAgainButton = document.getElementById("play-again-button");
 let isGameOver = false;
 let bestScore = Number(localStorage.getItem("hunterBestScore")) || 0;
 bestScoreDisplay.textContent = bestScore;
+const heartPickup = document.getElementById("heart-pickup");
+let isReloading = false;
+let canDash = true;
+let heartActive = false;
+let heartY = 0;
+
+function playReloadSound() {
+    if (isMuted) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(780, audioCtx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.2);
+}
+
+function playDashSound() {
+    if (isMuted) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+}
 
 function shakeshake() {
     gameArea.classList.remove("shake");
@@ -155,7 +192,7 @@ document.addEventListener("keydown", (event) => {
     if (isPaused) return;
 
     keys[event.code] = true;
-    if (event.code === "Space" && !bulletActive && ammo > 0) {
+    if (event.code === "Space" && !bulletActive && ammo > 0 && !isReloading) {
         ammo--;
         ammoDisplay.textContent = ammo;
         bulletActive = true;
@@ -170,9 +207,32 @@ document.addEventListener("keydown", (event) => {
         playBulletShot(true);
         shakeshake();
     }
-    if (event.code === "KeyR" && ammo < 10) {
-        ammo = 10;
-        ammoDisplay.textContent = ammo;
+    if (event.code === "KeyR" && ammo < 10 && !isReloading) {
+        isReloading = true;
+        ammoDisplay.textContent = "...";
+        playReloadSound();
+        setTimeout(() => {
+             ammo = 10;
+             ammoDisplay.textContent = ammo;
+             isReloading = false;
+        }, 600);
+       
+    }
+
+    if ((event.code === "ShiftLeft" || event.code === "ShiftRight") && canDash) {
+        if (keys["KeyW"]) {
+            playerY = Math.min(280, playerY + 65);
+        } else if (keys["KeyS"]) {
+            playerY = Math.max(0, playerY - 65);
+        } else {
+            return;
+        }
+        player.style.bottom = playerY + "px";
+        player.classList.add("dashing");
+        playDashSound();
+        canDash = false;
+        setTimeout(() => player.classList.remove("dashing"), 150);
+        setTimeout(() => { canDash = true; }, 1000);
     }
 
 });
@@ -210,6 +270,11 @@ function startGame() {
     enemyPauseTimer = 0;
     enemyTelegraph = false;
     enemy.classList.remove("aim-flash");
+    isReloading = false;
+    canDash = true;
+    player.classList.remove("dashing");
+    heartActive = false;
+    heartPickup.style.display = "none";
 
     gameLoop = setInterval(() => {
         if (isPaused) return;
@@ -220,6 +285,15 @@ function startGame() {
             playerY -= playerSpeed;
         }
         player.style.bottom = playerY + "px";
+        if (heartActive && Math.abs(playerY + 30 - heartY) < 40) {
+            heartActive = false;
+            heartPickup.style.display = "none";
+            if (hearts < 3) {
+                hearts ++;
+                heartsDisplay.textContent = "❤".repeat(hearts);
+            }
+            spawnSparks(620, heartY, "#ff4d4d");
+        }
         const isMoving = (keys["KeyW"] && playerY < 280) || (keys["KeyS"] && playerY > 0);
         const nextSprite = isMoving
         ? 'url("sprites/hunter-pistol-walk.gif")'
@@ -379,7 +453,12 @@ function startGame() {
                         bestScore = kills;
                         localStorage.setItem("hunterBestScore", bestScore);
                         bestScoreDisplay.textContent = bestScore;
-
+                    }
+                    if (kills % 3 === 0 && hearts < 3 && !heartActive) {
+                        heartActive = true;
+                        heartY = Math.floor(Math.random() * 240) + 20;
+                        heartPickup.style.bottom = heartY + "px";
+                        heartPickup.style.display = "block";
                     }
                     enemyHp = 100;
                     enemyHpFill.style.width = "100%";
