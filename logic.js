@@ -47,6 +47,23 @@ const gameOverMenu = document.getElementById("gameover-menu");
 const finalkillsDisplay = document.getElementById("total-kills");
 const finalBestDisplay = document.getElementById("final-best");
 const playAgainButton = document.getElementById("play-again-button");
+const homeMenu = document.getElementById("home-menu");
+const levelsMenu = document.getElementById("levels-menu");
+const infiniteButton = document.getElementById("infinite-button");
+const levelsButton = document.getElementById("levels-button");
+const backHomeButton = document.getElementById("back-home-button");
+const pauseHomeButton = document.getElementById("pause-home-button");
+const gameoverHomeButton = document.getElementById("gameover-home-button");
+const levelButtons = document.querySelectorAll(".level-button");
+
+let gameMode = "infinite";
+let currentLevel = 1;
+let isOnMenu = true;
+const levelConfigs = {
+    1: { targetKills: 3, shootDelay: 80, speedMult: 1.0},
+    2: { targetKills: 5, shootDelay: 62, speedMult: 1.15},
+    3: { targetKills: 7, shootDelay: 48, speedMult: 1.3},
+}
 let isGameOver = false;
 let bestScore = Number(localStorage.getItem("hunterBestScore")) || 0;
 bestScoreDisplay.textContent = bestScore;
@@ -184,6 +201,7 @@ volumeButton.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
+    if (isOnMenu) return;
     if (event.code === "Escape" || event.code === "KeyP") {
         if (isGameOver) return;
         togglePause();
@@ -248,7 +266,10 @@ function startGame() {
     pauseMenu.style.display = "none";
     isGameOver = false;
     gameOverMenu.style.display = "none";
-    levelDisplay.textContent = "1";
+    isOnMenu = false;
+    homeMenu.style.display = "none";
+    levelsMenu.style.display = "none";
+    levelDisplay.textContent = gameMode === "infinite" ? "∞" : currentLevel;
     playerY = 156;
     player.style.bottom = playerY + "px";
     aimAngle = 0;
@@ -311,8 +332,9 @@ function startGame() {
 
         aimLine.style.transform = `rotate(${aimAngle}deg)`;
         const isEnraged = enemyHp <= 50;
-        const speedMult = isEnraged ? 1.2 : 1;
-        const shootDelay = isEnraged ? 60 : 75;
+        const cfg = gameMode === "level" ? levelConfigs[currentLevel] : { shootDelay: 75, speedMult: 1.0};
+        const speedMult = isEnraged ? cfg.speedMult * 1.2 : cfg.speedMult;
+        const shootDelay = isEnraged ? Math.max(38, cfg.shootDelay - 15) : cfg.shootDelay;
         const bulletLeftNow = 700 - bulletX;
         const bulletToEnemy = bulletActive && bulletLeftNow < 200 && Math.abs(bulletY - (enemyY + 40)) < 45;
 
@@ -406,7 +428,7 @@ function startGame() {
                 if (hearts <= 0) {
                     clearInterval(gameLoop);
                     isGameOver = true;
-                    if (kills > bestScore) {
+                    if (gameMode === "infinite" && kills > bestScore) {
                         bestScore = kills;
                         localStorage.setItem("hunterBestScore", bestScore);
                         bestScoreDisplay.textContent = bestScore;
@@ -449,10 +471,18 @@ function startGame() {
                 if (enemyHp <= 0) {
                     kills++;
                     scoreDisplay.textContent = kills;
-                    if (kills > bestScore) {
+                    if (gameMode === "infinite" && kills > bestScore) {
                         bestScore = kills;
                         localStorage.setItem("hunterBestScore", bestScore);
                         bestScoreDisplay.textContent = bestScore;
+                    }
+
+                    if (gameMode === "level" && kills >= levelConfigs[currentLevel].targetKills) {
+                        clearInterval(gameLoop);
+                        isOnMenu = true;
+                        alert("Level " + currentLevel + " Cleared!!");
+                        levelsMenu.style.display = "flex";
+                        return;
                     }
                     if (kills % 3 === 0 && hearts < 3 && !heartActive) {
                         heartActive = true;
@@ -476,4 +506,38 @@ function startGame() {
 
 restartButton.addEventListener("click", startGame);
 playAgainButton.addEventListener("click", startGame);
-startGame ();
+function goHome() {
+    clearInterval(gameLoop);
+    isOnMenu = true;
+    isPaused = false;
+    isGameOver = false;
+    pauseMenu.style.display = "none";
+    gameOverMenu.style.display = "none";
+    levelsMenu.style.display = "none";
+    homeMenu.style.display = "flex";
+}
+
+infiniteButton.addEventListener("click", () => {
+    infiniteButton.blur();
+    gameMode = "infinite";
+    startGame();
+});
+
+levelsButton.addEventListener("click", () => {
+    levelsButton.blur();
+    homeMenu.style.display = "none";
+    levelsMenu.style.display = "flex";
+});
+
+backHomeButton.addEventListener("click", goHome);
+pauseHomeButton.addEventListener("click", goHome);
+gameoverHomeButton.addEventListener("click", goHome);
+
+levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        btn.blur();
+        gameMode = "level";
+        currentLevel = Number(btn.dataset.level);
+        startGame();
+    });
+});

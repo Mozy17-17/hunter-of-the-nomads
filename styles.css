@@ -158,6 +158,20 @@ body {
     filter: drop-shadow(0 0 8px #ff4d4d) brightness(1.3) !important;
 }
 
+#pause-menu {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(26, 26, 46, 0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 25;
+    color: #fff8c4;
+    border: 4px solid #5a3422;
+}
+
 #gameover-menu {
     position: absolute;
     inset: 0;
@@ -194,11 +208,7 @@ body {
     cursor: pointer;
 }
 
-play-again-button:hover {
-    background-color: #deb06e;
-}
-
-@keyframes shakeshake {
+@keyframes screenShake {
     0% {transform: translate(0, 0);}
     25% {transform: translate(-4px, 2px);}
     50% {transform: translate(4px, -2px);}
@@ -265,4 +275,66 @@ play-again-button:hover {
     font-size: 13px;
     color: #deb06e;
     margin-top: 6px;
+}
+
+#home-menu,
+#levels-menu {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(26, 26, 46, 0.9);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 30;
+    color: #fff8c4;
+    border: 4px solid #5a3422;
+
+}
+
+#home-menu {
+    display: flex;
+}
+
+#home-menu h2,
+#levels-menu h2 {
+    margin: 0 0 6px 0;
+    letter-spacing: 2px;
+    color: #deb06e;
+}
+
+#home-menu button,
+#levels-menu button,
+#pause-menu button,
+#gameover-home-button {
+    padding: 8px 18px;
+    font-family: "Courier New", Courier, monospace;
+    font-weight: bold;
+    background-color: #d49b57;
+    color: #1a1a2e;
+    border: 3px solid #5a3422;
+    cursor: pointer;
+}
+
+#home-menu button:hover,
+#levels-menu button:hover,
+#pause-menu button:hover,
+#gameover-home-button:hover,
+#play-again-button:hover {
+    background-color: #deb06e;
+}
+
+#levels-layout {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 12px;
+    margin: 6px 0;
+}
+
+.level-button {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+    padding: 0 !important;
 }
